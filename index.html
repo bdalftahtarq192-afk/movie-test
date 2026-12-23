@@ -4,24 +4,24 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>اختار فيلمك</title>
-<script src="https://sdk.minepi.com/pi-sdk.js"></script>
 <style>
 body{background:#111;color:#fff;font-family:Arial;text-align:center;padding:20px}
 input{width:80%;padding:12px;border-radius:10px;border:none;font-size:17px}
-button{padding:12px 20px;border-radius:10px;border:none;background:#e50914;color:#fff;font-size:17px;margin-top:10px}
-.ad{background:#6a1b9a}
+button{padding:12px 20px;border-radius:10px;border:none;background:#e50914;color:#fff;font-size:17px;margin:10px 5px}
+.ad{background:#6a1b9a}.pi{background:#f5a623;color:#000}
 #status{color:#ffd700;margin:15px;line-height:1.7}
 .card{display:inline-block;width:150px;margin:10px;vertical-align:top;cursor:pointer}
 .card img{width:150px;border-radius:10px}
-#modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.9);padding:30px;overflow:auto}
+#modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.92);padding:30px;overflow:auto;z-index:9}
 </style>
 </head>
 <body>
 <h1>🎬 اختار فيلمك</h1>
-<div id="status">جاري الاتصال بـ Pi Sandbox...</div>
+<div id="status">البحث شغال ✅ دوس تسجيل دخول Pi لما تفتح من Pi Browser</div>
 <input id="q" placeholder="اكتب اسم الفيلم">
 <br>
 <button onclick="search()">بحث</button>
+<button class="pi" onclick="loginPi()">تسجيل دخول Pi</button>
 <button class="ad" onclick="showAd()">📺 إعلان تجريبي</button>
 <div id="out"></div>
 <div id="modal" onclick="this.style.display='none'"></div>
@@ -30,22 +30,68 @@ button{padding:12px 20px;border-radius:10px;border:none;background:#e50914;color
 const KEY="25b923489943d01ab89cb3517b6a7651";
 let piReady=false;
 
-async function initPi(){
+function loadPi(){
+  return new Promise((resolve,reject)=>{
+    if(window.Pi)return resolve();
+    const s=document.createElement('script');
+    s.src='https://sdk.minepi.com/pi-sdk.js';
+    s.onload=resolve;
+    s.onerror=reject;
+    document.head.appendChild(s);
+  });
+}
+
+async function loginPi(){
+  const st=document.getElementById('status');
+  st.innerText='جاري الاتصال بـ Pi Sandbox...';
   try{
+    await loadPi();
     Pi.init({version:"2.0",sandbox:true});
     const auth=await Promise.race([
       Pi.authenticate(['username','payments'],function(){}),
-      new Promise((_,r)=>setTimeout(()=>r(new Error('timeout')),4000))
+      new Promise((_,r)=>setTimeout(()=>r(new Error('timeout')),5000))
     ]);
     piReady=true;
-    document.getElementById('status').innerText="أهلا "+auth.user.username+" ✅ Sandbox شغال";
+    st.innerText="أهلا "+auth.user.username+" ✅ Sandbox شغال";
   }catch(e){
-    document.getElementById('status').innerText="⚠️ افتح من Pi Browser عشان تسجيل الدخول والإعلان، البحث شغال عادي";
+    st.innerText="⚠️ الـ Pi مردش، افتح الموقع من Pi Browser وجرب تاني";
   }
 }
-initPi();
 
 async function search(){
   const q=document.getElementById('q').value.trim();
   if(!q)return alert('اكتب اسم فيلم');
-  const out=document.getElementById
+  const out=document.getElementById('out');
+  out.innerHTML='جاري البحث...';
+  try{
+    const r=await fetch('https://api.themoviedb.org/3/search/movie?api_key='+KEY+'&language=ar&query='+encodeURIComponent(q));
+    const d=await r.json();
+    out.innerHTML=d.results.map(m=>`
+      <div class="card" onclick="openMovie(${m.id})">
+        ${m.poster_path?`<img src="https://image.tmdb.org/t/p/w300${m.poster_path}">`:''}
+        <p>${m.title}<br>⭐ ${m.vote_average}</p>
+      </div>`).join('')||'مفيش نتائج';
+  }catch(e){out.innerHTML='البحث فشل، جرب تاني';}
+}
+
+async function openMovie(id){
+  const r=await fetch('https://api.themoviedb.org/3/movie/'+id+'?api_key='+KEY+'&language=ar&append_to_response=videos');
+  const m=await r.json();
+  const v=(m.videos.results||[]).find(x=>x.site==='YouTube');
+  const modal=document.getElementById('modal');
+  modal.innerHTML=`<h2>${m.title}</h2><p>${m.overview||''}</p>`+
+    (v?`<a style="color:#ffd700" href="https://youtube.com/watch?v=${v.key}" target="_blank">▶️ شوف التريلر</a>`:'')+
+    `<p>دوس في أي حتة للقفل</p>`;
+  modal.style.display='block';
+}
+
+async function showAd(){
+  if(!piReady)return alert('سجل دخول Pi الأول من Pi Browser');
+  try{
+    const ad=await Pi.Ads.showAd('interstitial');
+    alert('نتيجة الإعلان: '+JSON.stringify(ad));
+  }catch(e){alert('الإعلان فشل: '+e.message);}
+}
+</script>
+</body>
+</html>
