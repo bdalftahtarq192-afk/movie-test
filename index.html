@@ -2,8 +2,8 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>اختار فيلمك - Test</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>اختار فيلمك</title>
 <script src="https://sdk.minepi.com/pi-sdk.js"></script>
 <style>
 body{background:#111;color:#fff;font-family:Arial;text-align:center;padding:20px}
@@ -12,10 +12,8 @@ button{padding:12px 20px;border-radius:10px;border:none;background:#e50914;color
 .ad{background:#6a1b9a}
 #status{color:#ffd700;margin:15px;line-height:1.7}
 .card{display:inline-block;width:150px;margin:10px;vertical-align:top;cursor:pointer}
-.card img{width:100%;border-radius:10px}
-#modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.92);overflow:auto;padding:20px;z-index:9}
-#modal iframe{width:100%;height:220px;border:none;border-radius:12px}
-.close{background:#fff;color:#000}
+.card img{width:150px;border-radius:10px}
+#modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.9);padding:30px;overflow:auto}
 </style>
 </head>
 <body>
@@ -26,10 +24,28 @@ button{padding:12px 20px;border-radius:10px;border:none;background:#e50914;color
 <button onclick="search()">بحث</button>
 <button class="ad" onclick="showAd()">📺 إعلان تجريبي</button>
 <div id="out"></div>
-<div id="modal"></div>
+<div id="modal" onclick="this.style.display='none'"></div>
+
 <script>
 const KEY="25b923489943d01ab89cb3517b6a7651";
-Pi.init({version:"2.0",sandbox:true});
-Pi.authenticate(['username','payments'],function(payment){})
-.then(a=>document.getElementById('status').innerText="أهلا "+a.user.username+" ✅ Sandbox شغال")
-.catch(e=>document.getElement
+let piReady=false;
+
+async function initPi(){
+  try{
+    Pi.init({version:"2.0",sandbox:true});
+    const auth=await Promise.race([
+      Pi.authenticate(['username','payments'],function(){}),
+      new Promise((_,r)=>setTimeout(()=>r(new Error('timeout')),4000))
+    ]);
+    piReady=true;
+    document.getElementById('status').innerText="أهلا "+auth.user.username+" ✅ Sandbox شغال";
+  }catch(e){
+    document.getElementById('status').innerText="⚠️ افتح من Pi Browser عشان تسجيل الدخول والإعلان، البحث شغال عادي";
+  }
+}
+initPi();
+
+async function search(){
+  const q=document.getElementById('q').value.trim();
+  if(!q)return alert('اكتب اسم فيلم');
+  const out=document.getElementById
