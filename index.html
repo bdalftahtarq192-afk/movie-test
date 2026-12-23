@@ -3,45 +3,33 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>موقع فيلم - Test</title>
+<title>اختار فيلمك - Test</title>
 <script src="https://sdk.minepi.com/pi-sdk.js"></script>
 <style>
 body{background:#111;color:#fff;font-family:Arial;text-align:center;padding:20px}
 input{width:80%;padding:12px;border-radius:10px;border:none;font-size:17px}
 button{padding:12px 20px;border-radius:10px;border:none;background:#e50914;color:#fff;font-size:17px;margin-top:10px}
-#status{color:#ffd700;margin:15px}
-.card{display:inline-block;width:150px;margin:10px;vertical-align:top}
+.ad{background:#6a1b9a}
+#status{color:#ffd700;margin:15px;line-height:1.7}
+.card{display:inline-block;width:150px;margin:10px;vertical-align:top;cursor:pointer}
 .card img{width:100%;border-radius:10px}
+#modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.92);overflow:auto;padding:20px;z-index:9}
+#modal iframe{width:100%;height:220px;border:none;border-radius:12px}
+.close{background:#fff;color:#000}
 </style>
 </head>
 <body>
-<h1>🎬 موقع فيلم</h1>
-<div id="status">جاري الاتصال بـ Pi...</div>
+<h1>🎬 اختار فيلمك</h1>
+<div id="status">جاري الاتصال بـ Pi Sandbox...</div>
 <input id="q" placeholder="اكتب اسم الفيلم">
 <br>
 <button onclick="search()">بحث</button>
+<button class="ad" onclick="showAd()">📺 إعلان تجريبي</button>
 <div id="out"></div>
+<div id="modal"></div>
 <script>
 const KEY="25b923489943d01ab89cb3517b6a7651";
 Pi.init({version:"2.0",sandbox:true});
-Pi.authenticate(['username'],function(payment){})
-.then(function(auth){
-document.getElementById('status').innerText="أهلا "+auth.user.username;
-})
-.catch(function(e){
-document.getElementById('status').innerText="افتح من Pi Browser";
-});
-async function search(){
-const q=document.getElementById('q').value;
-if(!q)return;
-const r=await fetch(`https://api.themoviedb.org/3/search/movie?api_key=${KEY}&language=ar&query=${encodeURIComponent(q)}`);
-const d=await r.json();
-document.getElementById('out').innerHTML=d.results.map(m=>`
-<div class="card">
-<img src="https://image.tmdb.org/t/p/w500${m.poster_path}">
-<p>${m.title}<br>⭐ ${m.vote_average.toFixed(1)}</p>
-</div>`).join("");
-}
-</script>
-</body>
-</html>
+Pi.authenticate(['username','payments'],function(payment){})
+.then(a=>document.getElementById('status').innerText="أهلا "+a.user.username+" ✅ Sandbox شغال")
+.catch(e=>document.getElement
